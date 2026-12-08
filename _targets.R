@@ -36,7 +36,6 @@ make_bens_bound_plot <- function(df, rvs) {
     ggplot(aes(x=rf_rs, y=rv)) + 
     geom_point() + 
     geom_abline(slope = 1, linetype = 2) + 
-    coord_equal() + 
     ggtitle(
       "Robustness Value vs Reduced Form R-Squared",
       subtitle = "69 IV Analyses from Lal et al (2024)"
@@ -45,8 +44,8 @@ make_bens_bound_plot <- function(df, rvs) {
     ylab("IV Robustness Value")
 
   out_path = "RF_bound.svg"
-  ggsave(out_path,  width = 6, height = 4)
-  ggsave("RF_bound.png", width = 6, height = 4)
+  ggsave(out_path,  width = 9, height = 7)
+  ggsave("RF_bound.png", width = 9, height = 7)
 
   return(out_path)
 }
