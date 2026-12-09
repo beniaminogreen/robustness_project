@@ -1,38 +1,44 @@
 library(tidyverse)
 library(targets)
 
-datasets <- targets::tar_read(datasets)
-df <- datasets[2,]
+bens_bound_plot <- function(dgs, rvs) {
+  rvs <- rvs %>%
+    filter(method == "Iv")
 
-calc_rvs(df)
+  out <- df %>% 
+    mutate(
+      rf_rs = pmap_dbl(list(w, y, X), function(w, y, X) {
+        if (!is.null(X)) {
+          controls <- cbind(1, as.matrix(X))
+          res <- lm.fit(x = controls, y = cbind(w, y))$residuals
 
+          return(cor(res[, 1], res[, 2])^2)
+        } else {
+          return(cor(w,y)^2)
+        }
+      })
+    )  %>%
+    inner_join(rvs)
 
-
-process_ds <- function(df) {
-  stopifnot(nrow(df) == 1)
-
-  x <- as.list(df)
-  x <- lapply(x, `[[`, 1L)
-
-  if (!is.null(x$FE) && length(x$FE) > 0L) {
-    vars <- cbind(w = x$w, z = x$z, y = x$y, x$X)
-
-    vars <- fixest::demean(
-      X = vars,
-      f = x$FE,
-      na.rm = FALSE,
-      as.matrix = TRUE
-    )
-  } 
+  median(out$rv / out$rf_rs)
 
 
-  df$w <- list(as.double(vars[, 1]))
-  df$z <- list(as.double(vars[, 2]))
-  df$y <- list(as.double(vars[, 3]))
-  df$X <- list(vars[, -seq_len(3), drop = FALSE])
+  out %>% 
+    ggplot(aes(x=rf_rs, y=rv)) + 
+    geom_point() + 
+    geom_abline(slope = 1, linetype = 2) + 
+    coord_equal() + 
+    ggtitle(
+      "Robustness Value vs Reduced Form R-Squared",
+      subtitle = "69 IV Analyses from Lal et al (2024)"
+    ) + 
+    xlab("Reduced Form R-sqared") + 
+    ylab("IV Robustness Value")
 
-  df
+  out_path = "RF_bound.svg"
+  ggsave(out_path,  width = 6, height = 4)
+  ggsave("RF_bound.png", width = 6, height = 4)
+
+  return(out_path)
 }
-
-process_ds(datasets[11,])
 
